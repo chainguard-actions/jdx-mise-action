@@ -1,0 +1,29 @@
+name: Test custom cache_key template
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "true"
+          cache_save: "false"
+          install: "false"
+          cache_key: "mise-act-test-${{ github.run_id }}-${{ github.run_attempt }}-{{platform}}-{{file_hash}}"
+      - name: Assert cache-hit is false for unique key
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected cache miss ('false') for a unique cache key"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert mise installed
+        run: |
+          mise --version
+          echo "PASS"

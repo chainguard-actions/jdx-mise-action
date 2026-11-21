@@ -1,0 +1,32 @@
+name: Test deprecated install_dir input
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create subdirectory config
+        run: |
+          rm -rf installdir-test
+          mkdir -p installdir-test
+          cat > installdir-test/mise.toml <<'EOF'
+          [env]
+          INSTALL_DIR_VAR = "legacy-ok"
+          EOF
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install_dir: installdir-test
+      - name: Assert env from install_dir config exported
+        run: |
+          echo "INSTALL_DIR_VAR: $INSTALL_DIR_VAR"
+          if [ "$INSTALL_DIR_VAR" != "legacy-ok" ]; then
+            echo "FAIL: expected 'legacy-ok'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Cleanup
+        if: always()
+        run: rm -rf installdir-test

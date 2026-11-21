@@ -1,0 +1,55 @@
+name: Test custom mise_dir and mise_env
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install: "false"
+          mise_dir: /tmp/custom-mise-dir
+          mise_env: ci
+          minimum_release_age: "0s"
+          mise_toml: |
+            [env]
+            CUSTOM_DIR_TEST = "ok"
+      - name: Assert mise binary installed under mise_dir
+        run: |
+          ls -la /tmp/custom-mise-dir/bin || true
+          if [ ! -x /tmp/custom-mise-dir/bin/mise ]; then
+            echo "FAIL: /tmp/custom-mise-dir/bin/mise not found"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert MISE_DATA_DIR and MISE_ENV exported
+        run: |
+          echo "MISE_DATA_DIR: $MISE_DATA_DIR"
+          echo "MISE_ENV: $MISE_ENV"
+          if [ "$MISE_DATA_DIR" != "/tmp/custom-mise-dir" ]; then
+            echo "FAIL: expected MISE_DATA_DIR=/tmp/custom-mise-dir"
+            exit 1
+          fi
+          if [ "$MISE_ENV" != "ci" ]; then
+            echo "FAIL: expected MISE_ENV=ci"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert shims dir added to PATH and env loaded
+        run: |
+          echo "PATH: $PATH"
+          case ":$PATH:" in
+            *:/tmp/custom-mise-dir/shims:*) ;;
+            *) echo "FAIL: shims dir not on PATH"; exit 1 ;;
+          esac
+          if [ "$CUSTOM_DIR_TEST" != "ok" ]; then
+            echo "FAIL: CUSTOM_DIR_TEST not exported"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Restore repository mise.toml
+        if: always()
+        run: git checkout -- mise.toml 2>/dev/null || true

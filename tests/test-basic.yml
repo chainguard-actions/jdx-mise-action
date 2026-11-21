@@ -1,0 +1,60 @@
+name: Test basic usage (mise_toml env, no tools)
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          mise_toml: |
+            [env]
+            MISE_ACTION_TEST_VAR = "hello-from-mise"
+      - name: Assert mise is on PATH and runs
+        run: |
+          which mise || { echo "FAIL: mise not on PATH"; exit 1; }
+          VERSION="$(mise --version)"
+          echo "mise version: $VERSION"
+          if [ -z "$VERSION" ]; then
+            echo "FAIL: empty mise version"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert env var from mise.toml exported
+        run: |
+          echo "MISE_ACTION_TEST_VAR: $MISE_ACTION_TEST_VAR"
+          if [ "$MISE_ACTION_TEST_VAR" != "hello-from-mise" ]; then
+            echo "FAIL: expected 'hello-from-mise'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert mise.toml written
+        run: |
+          cat mise.toml
+          grep -q 'MISE_ACTION_TEST_VAR' mise.toml || { echo "FAIL: mise.toml not written"; exit 1; }
+          echo "PASS"
+      - name: Assert cache-hit is false
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected 'false'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert versions output is a JSON object
+        env:
+          ACTUAL: ${{ steps.mise.outputs.versions }}
+        run: |
+          echo "actual: $ACTUAL"
+          case "$ACTUAL" in
+            \{*\}) echo "PASS" ;;
+            *) echo "FAIL: expected a JSON object"; exit 1 ;;
+          esac
+      - name: Restore repository mise.toml
+        if: always()
+        run: git checkout -- mise.toml 2>/dev/null || true

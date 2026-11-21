@@ -1,0 +1,36 @@
+name: Test pinned mise version without install
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: "2025.1.0"
+          cache: "false"
+          install: "false"
+          mise_toml: |
+            [env]
+            PINNED_TEST = "yes"
+      - name: Assert pinned mise version installed
+        run: |
+          OUT="$(mise version)"
+          echo "mise version: $OUT"
+          case "$OUT" in
+            2025.1.0*) echo "PASS" ;;
+            *) echo "FAIL: expected mise 2025.1.0"; exit 1 ;;
+          esac
+      - name: Assert env var exported via dotenv path
+        run: |
+          echo "PINNED_TEST: $PINNED_TEST"
+          if [ "$PINNED_TEST" != "yes" ]; then
+            echo "FAIL: expected 'yes'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Restore repository mise.toml
+        if: always()
+        run: git checkout -- mise.toml 2>/dev/null || true

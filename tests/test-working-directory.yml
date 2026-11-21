@@ -1,0 +1,45 @@
+name: Test working_directory
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create subdirectory config
+        run: |
+          rm -rf wd-test
+          mkdir -p wd-test
+          cat > wd-test/mise.toml <<'EOF'
+          [tools]
+          jq = "1.7.1"
+
+          [env]
+          WD_TEST_VAR = "from-subdir"
+          EOF
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          working_directory: wd-test
+      - name: Assert jq output from subdirectory config
+        env:
+          ACTUAL: ${{ steps.mise.outputs.jq }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "1.7.1" ]; then
+            echo "FAIL: expected '1.7.1'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert env from subdirectory config exported
+        run: |
+          echo "WD_TEST_VAR: $WD_TEST_VAR"
+          if [ "$WD_TEST_VAR" != "from-subdir" ]; then
+            echo "FAIL: expected 'from-subdir'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Cleanup
+        if: always()
+        run: rm -rf wd-test

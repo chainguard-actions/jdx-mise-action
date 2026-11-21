@@ -1,0 +1,57 @@
+name: Test installing a tool from mise_toml
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          mise_toml: |
+            [tools]
+            jq = "1.7.1"
+      - name: Assert jq output
+        env:
+          ACTUAL: ${{ steps.mise.outputs.jq }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "1.7.1" ]; then
+            echo "FAIL: expected '1.7.1'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert versions output contains jq
+        env:
+          ACTUAL: ${{ steps.mise.outputs.versions }}
+        run: |
+          echo "actual: $ACTUAL"
+          if ! echo "$ACTUAL" | grep -q '"jq"'; then
+            echo "FAIL: versions output missing jq"
+            exit 1
+          fi
+          if ! echo "$ACTUAL" | grep -q '"version":"1.7.1"'; then
+            echo "FAIL: versions output missing version 1.7.1"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert installed jq is usable in later steps
+        run: |
+          OUT="$(mise exec -- jq --version)"
+          echo "mise exec jq: $OUT"
+          if [ "$OUT" != "jq-1.7.1" ]; then
+            echo "FAIL: expected jq-1.7.1"
+            exit 1
+          fi
+          OUT2="$(jq --version)"
+          echo "PATH jq: $OUT2"
+          if [ "$OUT2" != "jq-1.7.1" ]; then
+            echo "FAIL: expected jq-1.7.1 on PATH"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Restore repository mise.toml
+        if: always()
+        run: git checkout -- mise.toml 2>/dev/null || true
