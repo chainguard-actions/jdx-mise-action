@@ -35,6 +35,7 @@ Hardened by [Chainguard](https://www.chainguard.dev) from the upstream action at
 | v5.2.8 | [`v5.2.8`](https://github.com/chainguard-actions/jdx-mise-action/tree/v5.2.8) | [`d5574b5`](https://github.com/jdx/mise-action/commit/d5574b52816a478f9d4e6529a3f6ff17a8a36785) | [`HARDENING.md`](https://github.com/chainguard-actions/jdx-mise-action/blob/v5.2.8/HARDENING.md) |
 | v5.2.9 | [`v5.2.9`](https://github.com/chainguard-actions/jdx-mise-action/tree/v5.2.9) | [`236a21c`](https://github.com/jdx/mise-action/commit/236a21c3b91f5db6d4e174b348674a0f0caac06d) | [`HARDENING.md`](https://github.com/chainguard-actions/jdx-mise-action/blob/v5.2.9/HARDENING.md) |
 | v5.3.0 | [`v5.3.0`](https://github.com/chainguard-actions/jdx-mise-action/tree/v5.3.0) | [`924e7c5`](https://github.com/jdx/mise-action/commit/924e7c586e33d7d4bae9c14e26c5d22e2beb6e78) | [`HARDENING.md`](https://github.com/chainguard-actions/jdx-mise-action/blob/v5.3.0/HARDENING.md) |
+| v5.4.0 | [`v5.4.0`](https://github.com/chainguard-actions/jdx-mise-action/tree/v5.4.0) | [`3277a0f`](https://github.com/jdx/mise-action/commit/3277a0f272901982804abc53abd93520db809be4) | [`HARDENING.md`](https://github.com/chainguard-actions/jdx-mise-action/blob/v5.4.0/HARDENING.md) |
 
 ## Privacy
 
