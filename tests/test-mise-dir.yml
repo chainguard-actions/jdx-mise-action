@@ -1,0 +1,32 @@
+name: Test custom mise_dir is exported as MISE_DATA_DIR
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install: "false"
+          mise_dir: /tmp/custom-mise-dir
+      - name: Assert MISE_DATA_DIR set to mise_dir
+        run: |
+          echo "MISE_DATA_DIR=$MISE_DATA_DIR"
+          if [ "$MISE_DATA_DIR" != "/tmp/custom-mise-dir" ]; then
+            echo "FAIL: expected MISE_DATA_DIR=/tmp/custom-mise-dir"
+            exit 1
+          fi
+          echo "PATH=$PATH"
+          case ":$PATH:" in
+            *":/tmp/custom-mise-dir/shims:"*) echo "shims dir on PATH" ;;
+            *) echo "FAIL: expected /tmp/custom-mise-dir/shims on PATH"; exit 1 ;;
+          esac
+          if ! command -v mise >/dev/null 2>&1; then
+            echo "FAIL: mise not on PATH"
+            exit 1
+          fi
+          mise --version
+          echo "PASS"

@@ -1,0 +1,32 @@
+name: Test tool_versions is written and mise_env is exported
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install: "false"
+          mise_env: ci
+          tool_versions: |
+            # written by mise-action test
+      - name: Assert .tool-versions written
+        run: |
+          cat .tool-versions || true
+          if ! grep -q 'written by mise-action test' .tool-versions; then
+            echo "FAIL: .tool-versions not written with expected content"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert MISE_ENV exported
+        run: |
+          echo "MISE_ENV=$MISE_ENV"
+          if [ "$MISE_ENV" != "ci" ]; then
+            echo "FAIL: expected MISE_ENV=ci"
+            exit 1
+          fi
+          echo "PASS"

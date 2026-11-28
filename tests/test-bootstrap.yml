@@ -1,0 +1,28 @@
+name: Test bootstrap with skip and extra args
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          bootstrap: "true"
+          bootstrap_skip: "tools,task"
+          bootstrap_args: "--verbose"
+      - name: Assert bootstrap ran and experimental enabled
+        run: |
+          echo "MISE_EXPERIMENTAL=$MISE_EXPERIMENTAL"
+          if [ "$MISE_EXPERIMENTAL" != "1" ]; then
+            echo "FAIL: expected MISE_EXPERIMENTAL=1 when bootstrap is true"
+            exit 1
+          fi
+          if ! command -v mise >/dev/null 2>&1; then
+            echo "FAIL: mise not on PATH"
+            exit 1
+          fi
+          mise --version
+          echo "PASS"

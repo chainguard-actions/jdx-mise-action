@@ -1,0 +1,27 @@
+name: Test deprecated install_dir acts as working directory
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create subdirectory config
+        run: |
+          mkdir -p idir-sub
+          printf '[env]\nMISE_IDIR_TEST_VAR = "from-install-dir"\n' > idir-sub/mise.toml
+          cat idir-sub/mise.toml
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install: "false"
+          install_dir: idir-sub
+      - name: Assert env from install_dir config exported
+        run: |
+          echo "MISE_IDIR_TEST_VAR=$MISE_IDIR_TEST_VAR"
+          if [ "$MISE_IDIR_TEST_VAR" != "from-install-dir" ]; then
+            echo "FAIL: expected 'from-install-dir'"
+            exit 1
+          fi
+          echo "PASS"

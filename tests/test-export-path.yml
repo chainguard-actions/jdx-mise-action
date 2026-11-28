@@ -1,0 +1,30 @@
+name: Test _.path entries are exported to PATH
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create custom bin dir with a script
+        run: |
+          mkdir -p /tmp/mise-action-test-bin
+          printf '#!/bin/sh\necho mise-path-ok\n' > /tmp/mise-action-test-bin/mise-action-hello
+          chmod +x /tmp/mise-action-test-bin/mise-action-hello
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          mise_toml: |
+            [env]
+            _.path = ["/tmp/mise-action-test-bin"]
+      - name: Assert custom path is on PATH
+        run: |
+          echo "PATH=$PATH"
+          OUT="$(mise-action-hello 2>&1 || true)"
+          echo "output: $OUT"
+          if [ "$OUT" != "mise-path-ok" ]; then
+            echo "FAIL: custom _.path entry not exported to PATH"
+            exit 1
+          fi
+          echo "PASS"

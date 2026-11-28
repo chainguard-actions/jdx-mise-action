@@ -1,0 +1,27 @@
+name: Test working_directory loads config from a subdirectory
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create subdirectory config
+        run: |
+          mkdir -p wd-sub
+          printf '[env]\nMISE_WD_TEST_VAR = "from-working-directory"\n' > wd-sub/mise.toml
+          cat wd-sub/mise.toml
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          install: "false"
+          working_directory: wd-sub
+      - name: Assert env from subdirectory config exported
+        run: |
+          echo "MISE_WD_TEST_VAR=$MISE_WD_TEST_VAR"
+          if [ "$MISE_WD_TEST_VAR" != "from-working-directory" ]; then
+            echo "FAIL: expected 'from-working-directory'"
+            exit 1
+          fi
+          echo "PASS"

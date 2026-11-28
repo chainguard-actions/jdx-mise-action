@@ -1,0 +1,33 @@
+name: Test env=false does not export mise env vars
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          env: "false"
+          mise_toml: |
+            [env]
+            MISE_ACTION_NOEXPORT_VAR = "should-not-leak"
+      - name: Assert env var NOT exported
+        run: |
+          echo "MISE_ACTION_NOEXPORT_VAR='${MISE_ACTION_NOEXPORT_VAR:-}'"
+          if [ -n "${MISE_ACTION_NOEXPORT_VAR:-}" ]; then
+            echo "FAIL: variable should not have been exported"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert mise itself still resolves the var
+        run: |
+          VAL="$(mise env --json | grep -o '"MISE_ACTION_NOEXPORT_VAR": *"[^"]*"' || true)"
+          echo "mise env: $VAL"
+          if ! echo "$VAL" | grep -q 'should-not-leak'; then
+            echo "FAIL: mise env did not report the variable"
+            exit 1
+          fi
+          echo "PASS"

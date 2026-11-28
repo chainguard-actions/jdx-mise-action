@@ -1,0 +1,30 @@
+name: Test custom cache_key template
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          cache: "true"
+          cache_save: "false"
+          install: "false"
+          cache_key: "mise-act-test-{{platform}}-{{file_hash}}"
+      - name: Assert action ran with custom cache key
+        env:
+          CACHE_HIT: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "cache-hit: $CACHE_HIT"
+          case "$CACHE_HIT" in
+            ""|true|false) ;;
+            *) echo "FAIL: unexpected cache-hit value '$CACHE_HIT'"; exit 1 ;;
+          esac
+          if ! command -v mise >/dev/null 2>&1; then
+            echo "FAIL: mise not on PATH"
+            exit 1
+          fi
+          mise --version
+          echo "PASS"
