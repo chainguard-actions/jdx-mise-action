@@ -1,0 +1,52 @@
+name: Test deprecated install_dir with custom cache_key
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create install_dir
+        run: mkdir -p "$GITHUB_WORKSPACE/legacy-dir"
+      - id: mise
+        uses: .
+        with:
+          version: 2025.6.0
+          install_dir: legacy-dir
+          cache: "true"
+          cache_save: "false"
+          cache_key: "act-test-{{cache_key_prefix}}-{{platform}}-{{file_hash}}"
+          mise_toml: |
+            [tools]
+            jq = "1.7.1"
+      - name: Assert mise.toml written into install_dir
+        run: |
+          F="$GITHUB_WORKSPACE/legacy-dir/mise.toml"
+          if [ ! -f "$F" ]; then
+            echo "FAIL: $F not found"
+            exit 1
+          fi
+          cat "$F"
+          echo "PASS"
+      - name: Assert jq installed
+        working-directory: legacy-dir
+        run: |
+          OUT="$(jq --version)"
+          echo "jq --version: $OUT"
+          if [ "$OUT" != "jq-1.7.1" ]; then
+            echo "FAIL: expected jq-1.7.1"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert cache-hit output is a boolean
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "cache-hit: $ACTUAL"
+          if [ "$ACTUAL" != "true" ] && [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected cache-hit to be true or false"
+            exit 1
+          fi
+          echo "PASS"

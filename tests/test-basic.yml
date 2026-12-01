@@ -1,0 +1,40 @@
+name: Test basic usage (pinned version, no install)
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2025.6.0
+          install: "false"
+          cache: "false"
+          mise_toml: |
+            [env]
+            BASIC_TEST = "1"
+      - name: Assert mise is on PATH with pinned version
+        run: |
+          set -e
+          which mise
+          OUT="$(mise --version)"
+          echo "mise --version: $OUT"
+          if ! echo "$OUT" | grep -q "2025.6.0"; then
+            echo "FAIL: expected mise version 2025.6.0"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert cache-hit output is false
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected cache-hit 'false' when cache disabled"
+            exit 1
+          fi
+          echo "PASS"

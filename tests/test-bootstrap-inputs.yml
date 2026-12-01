@@ -1,0 +1,27 @@
+name: Test bootstrap inputs accepted with install disabled
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2025.6.0
+          cache: "false"
+          install: "false"
+          bootstrap: "true"
+          bootstrap_skip: "tools,task"
+          bootstrap_args: "--yes"
+      - name: Assert mise installed and on PATH
+        run: |
+          which mise
+          OUT="$(mise --version)"
+          echo "mise --version: $OUT"
+          if ! echo "$OUT" | grep -q '2025.6.0'; then
+            echo "FAIL: expected mise 2025.6.0"
+            exit 1
+          fi
+          echo "PASS"

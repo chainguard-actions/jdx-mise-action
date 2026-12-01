@@ -1,0 +1,43 @@
+name: Test installing a tool and versions output
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2025.6.0
+          cache: "false"
+          mise_toml: |
+            [tools]
+            jq = "1.7.1"
+      - name: Assert jq installed and on PATH
+        run: |
+          set -e
+          which jq
+          OUT="$(jq --version)"
+          echo "jq --version: $OUT"
+          if [ "$OUT" != "jq-1.7.1" ]; then
+            echo "FAIL: expected jq-1.7.1"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert versions output lists jq
+        env:
+          ACTUAL: ${{ steps.mise.outputs.versions }}
+        run: |
+          echo "versions: $ACTUAL"
+          if ! echo "$ACTUAL" | grep -q '"jq"'; then
+            echo "FAIL: versions output missing jq"
+            exit 1
+          fi
+          if ! echo "$ACTUAL" | grep -q '1.7.1'; then
+            echo "FAIL: versions output missing 1.7.1"
+            exit 1
+          fi
+          echo "PASS"
