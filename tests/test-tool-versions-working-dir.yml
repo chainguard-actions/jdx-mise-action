@@ -1,0 +1,51 @@
+name: Test tool_versions with working_directory and install_args
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create working directory
+        run: mkdir -p "$GITHUB_WORKSPACE/mise-wd"
+      - id: mise
+        uses: .
+        with:
+          version: 2026.3.10
+          cache: "false"
+          env: "false"
+          working_directory: mise-wd
+          # neutralize the repository's own mise.toml so only .tool-versions applies
+          mise_toml: |
+            [tools]
+          tool_versions: |
+            jq 1.7.1
+          install_args: jq
+      - name: Assert .tool-versions was written
+        run: |
+          cat "$GITHUB_WORKSPACE/.tool-versions" || true
+          if ! grep -q "jq 1.7.1" "$GITHUB_WORKSPACE/.tool-versions"; then
+            echo "FAIL: .tool-versions does not contain 'jq 1.7.1'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert jq output
+        env:
+          ACTUAL: ${{ steps.mise.outputs.jq }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "1.7.1" ]; then
+            echo "FAIL: expected '1.7.1'"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert versions JSON contains jq
+        env:
+          ACTUAL: ${{ steps.mise.outputs.versions }}
+        run: |
+          echo "actual: $ACTUAL"
+          if ! echo "$ACTUAL" | grep -q '"jq"'; then
+            echo "FAIL: versions output does not contain jq"
+            exit 1
+          fi
+          echo "PASS"

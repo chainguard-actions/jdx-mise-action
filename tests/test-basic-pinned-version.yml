@@ -1,0 +1,40 @@
+name: Test basic pinned version install
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2026.3.10
+          install: "false"
+          cache: "false"
+          env: "false"
+      - name: Assert mise is on PATH with the pinned version
+        run: |
+          set -e
+          echo "mise path: $(command -v mise || true)"
+          if ! command -v mise >/dev/null 2>&1; then
+            echo "FAIL: mise not found on PATH"
+            exit 1
+          fi
+          VERSION_OUT="$(mise --version)"
+          echo "mise --version: $VERSION_OUT"
+          if ! echo "$VERSION_OUT" | grep -q "2026.3.10"; then
+            echo "FAIL: expected mise version 2026.3.10"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert cache-hit output is false when cache disabled
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected 'false'"
+            exit 1
+          fi
+          echo "PASS"

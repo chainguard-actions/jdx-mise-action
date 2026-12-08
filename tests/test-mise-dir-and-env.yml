@@ -1,0 +1,47 @@
+name: Test mise_dir and mise_env exports
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2026.3.10
+          install: "false"
+          cache: "false"
+          env: "false"
+          mise_dir: /tmp/custom-mise-data
+          mise_env: ci
+      - name: Assert MISE_DATA_DIR exported
+        run: |
+          echo "MISE_DATA_DIR: ${MISE_DATA_DIR:-<unset>}"
+          if [ "${MISE_DATA_DIR:-}" != "/tmp/custom-mise-data" ]; then
+            echo "FAIL: expected MISE_DATA_DIR=/tmp/custom-mise-data"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert MISE_ENV exported
+        run: |
+          echo "MISE_ENV: ${MISE_ENV:-<unset>}"
+          if [ "${MISE_ENV:-}" != "ci" ]; then
+            echo "FAIL: expected MISE_ENV=ci"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert mise installed and usable
+        run: |
+          echo "mise path: $(command -v mise || true)"
+          OUT="$(mise --version)" || { echo "FAIL: mise --version failed"; exit 1; }
+          echo "mise --version: $OUT"
+          if ! echo "$OUT" | grep -q "2026.3.10"; then
+            echo "FAIL: expected mise 2026.3.10"
+            exit 1
+          fi
+          if [ ! -d /tmp/custom-mise-data ]; then
+            echo "FAIL: mise_dir /tmp/custom-mise-data was not created"
+            exit 1
+          fi
+          echo "PASS"

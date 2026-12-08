@@ -1,0 +1,37 @@
+name: Test custom cache_key and deprecated install_dir
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: mise
+        uses: .
+        with:
+          version: 2026.3.10
+          install: "false"
+          env: "false"
+          cache: "true"
+          cache_save: "false"
+          cache_key: "act-test-{{cache_key_prefix}}-{{platform}}-{{version}}"
+          install_dir: .
+      - name: Assert mise is installed with pinned version
+        run: |
+          VERSION_OUT="$(mise --version 2>&1 || true)"
+          echo "mise --version: $VERSION_OUT"
+          if ! echo "$VERSION_OUT" | grep -q "2026.3.10"; then
+            echo "FAIL: expected mise 2026.3.10"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert cache-hit is a boolean
+        env:
+          ACTUAL: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ "$ACTUAL" != "true" ] && [ "$ACTUAL" != "false" ]; then
+            echo "FAIL: expected 'true' or 'false'"
+            exit 1
+          fi
+          echo "PASS"
