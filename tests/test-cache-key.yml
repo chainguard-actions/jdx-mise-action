@@ -1,0 +1,37 @@
+name: Test custom cache_key
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: /tmp/mise-cache-proj
+      MISE_YES: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare empty project dir outside the repo
+        run: mkdir -p /tmp/mise-cache-proj
+      - id: mise
+        uses: .
+        with:
+          cache: "true"
+          cache_save: "false"
+          cache_key: "act-test-${{ github.run_id }}-${{ github.run_attempt }}-{{platform}}-{{cache_key_prefix}}"
+          install: "false"
+          working_directory: /tmp/mise-cache-proj
+      - name: Assert cache miss for a fresh custom key
+        env:
+          HIT: ${{ steps.mise.outputs.cache-hit }}
+        run: |
+          echo "cache-hit: $HIT"
+          if [ "$HIT" != "false" ]; then
+            echo "FAIL: expected cache-hit=false for a unique key"
+            exit 1
+          fi
+          OUT="$(mise --version)"
+          echo "mise --version: $OUT"
+          if [ -z "$OUT" ]; then
+            echo "FAIL: mise not available"
+            exit 1
+          fi
+          echo "PASS"

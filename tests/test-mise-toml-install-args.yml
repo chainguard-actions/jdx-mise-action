@@ -1,0 +1,43 @@
+name: Test mise_toml input with install_args
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: /tmp/mise-toml-proj
+      MISE_YES: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare empty project dir outside the repo
+        run: mkdir -p /tmp/mise-toml-proj
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          working_directory: /tmp/mise-toml-proj
+          install_args: jq
+          mise_toml: |
+            [tools]
+            jq = "1.7.1"
+      - name: Assert mise.toml was written
+        run: |
+          cat /tmp/mise-toml-proj/mise.toml || true
+          if ! grep -q 'jq = "1.7.1"' /tmp/mise-toml-proj/mise.toml; then
+            echo "FAIL: mise.toml does not contain the jq tool"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert jq installed
+        env:
+          VERSIONS: ${{ steps.mise.outputs.versions }}
+        run: |
+          echo "versions: $VERSIONS"
+          cd /tmp/mise-toml-proj
+          OUT="$(mise exec -- jq --version)"
+          echo "jq --version: $OUT"
+          if ! echo "$OUT" | grep -q '1.7.1'; then
+            echo "FAIL: expected jq 1.7.1"
+            exit 1
+          fi
+          echo "PASS"
