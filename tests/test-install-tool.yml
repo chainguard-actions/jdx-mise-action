@@ -1,0 +1,53 @@
+name: Test installing a tool from a mise.toml in working_directory
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare isolated working directory with mise.toml
+        run: |
+          wd="$RUNNER_TEMP/mise-wd"
+          mkdir -p "$wd"
+          cat > "$wd/mise.toml" <<'EOF'
+          [tools]
+          jq = "1.7.1"
+          EOF
+          cat "$wd/mise.toml"
+          echo "MISE_TRUSTED_CONFIG_PATHS=$wd" >> "$GITHUB_ENV"
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          working_directory: ${{ runner.temp }}/mise-wd
+      - name: Assert jq installed via mise
+        working-directory: ${{ runner.temp }}/mise-wd
+        run: |
+          out="$(mise x jq -- jq --version)"
+          echo "jq --version: $out"
+          if [ "$out" != "jq-1.7.1" ]; then
+            echo "FAIL: expected jq-1.7.1"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert versions output contains jq
+        env:
+          VERSIONS: ${{ steps.mise.outputs.versions }}
+          JQ_OUT: ${{ steps.mise.outputs.jq }}
+        run: |
+          echo "versions: $VERSIONS"
+          echo "jq output: $JQ_OUT"
+          if ! echo "$VERSIONS" | grep -q '"jq"'; then
+            echo "FAIL: versions output missing jq"
+            exit 1
+          fi
+          if ! echo "$VERSIONS" | grep -q '1.7.1'; then
+            echo "FAIL: versions output missing 1.7.1"
+            exit 1
+          fi
+          if [ -z "$JQ_OUT" ]; then
+            echo "FAIL: per-tool jq output empty"
+            exit 1
+          fi
+          echo "PASS"

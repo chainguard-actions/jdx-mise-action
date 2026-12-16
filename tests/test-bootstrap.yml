@@ -1,0 +1,38 @@
+name: Test bootstrap with bootstrap_skip and bootstrap_args
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare isolated working directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/mise-bootstrap-wd"
+          echo "MISE_TRUSTED_CONFIG_PATHS=$RUNNER_TEMP/mise-bootstrap-wd" >> "$GITHUB_ENV"
+      - id: mise
+        uses: .
+        with:
+          cache: "false"
+          bootstrap: "true"
+          bootstrap_skip: tools,task
+          bootstrap_args: --yes
+          mise_dir: ${{ runner.temp }}/mise-bootstrap
+          working_directory: ${{ runner.temp }}/mise-bootstrap-wd
+      - name: Assert mise available after bootstrap
+        run: |
+          out="$(mise --version)"
+          echo "mise --version: $out"
+          if [ -z "$out" ]; then
+            echo "FAIL: mise --version empty"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert MISE_EXPERIMENTAL exported for bootstrap
+        run: |
+          echo "MISE_EXPERIMENTAL: $MISE_EXPERIMENTAL"
+          if [ "$MISE_EXPERIMENTAL" != "1" ]; then
+            echo "FAIL: expected MISE_EXPERIMENTAL=1"
+            exit 1
+          fi
+          echo "PASS"
