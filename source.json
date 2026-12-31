@@ -1,6 +1,16 @@
 {
   "owner": "jdx",
   "repo": "mise-action",
-  "version": "",
-  "url": "https://github.com/jdx/mise-action"
+  "version": "v5.9.0",
+  "commit_sha": "186c1e6956aee58542de6e7351b962c1cfdb5f59",
+  "url": "https://github.com/jdx/mise-action",
+  "policy_sha": "374911c4be584df24e6da57af2d990570ef0f859",
+  "test_policy_sha": "843adf9e4b8f85d0c08b27b9d0b09dd094b54702",
+  "test_agent_version": "2",
+  "harden_agent_version": "2",
+  "dist_artifact": {
+    "gcs_uri": "gs://patch-actions-node-artifacts/dist-artifacts/jdx/mise-action/v5.9.0/sha256-1d71f01cfa10689af18ddf08523ef37fa0c141610bcaf3cc3382e39c170c1db3.tar.gz",
+    "sha256": "1d71f01cfa10689af18ddf08523ef37fa0c141610bcaf3cc3382e39c170c1db3",
+    "size_bytes": 3692146
+  }
 }
